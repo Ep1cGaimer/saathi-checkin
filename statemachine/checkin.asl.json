@@ -1,0 +1,95 @@
+{
+  "Comment": "Saathi daily check-in: speak the greeting, wait for a reply, understand it, tell family if needed.",
+  "StartAt": "PrepareCall",
+  "States": {
+    "PrepareCall": {
+      "Type": "Task",
+      "Comment": "Look up today's medicines, write the greeting, Amazon Polly speaks it.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${StepsFunctionArn}", "Payload": {"step": "prepare_call", "state.$": "$"}},
+      "OutputPath": "$.Payload",
+      "Retry": [{"ErrorEquals": ["Lambda.ServiceException", "Lambda.TooManyRequestsException", "Lambda.SdkClientException"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2}],
+      "Next": "Ring"
+    },
+    "Ring": {
+      "Type": "Task",
+      "Comment": "The phone page shows an incoming call. Wait here until the reply arrives (SendTaskSuccess) or time runs out.",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Parameters": {"FunctionName": "${StepsFunctionArn}", "Payload": {"step": "ring", "state.$": "$", "task_token.$": "$$.Task.Token"}},
+      "TimeoutSecondsPath": "$.ring_timeout",
+      "ResultPath": "$.reply",
+      "Catch": [{"ErrorEquals": ["States.Timeout"], "ResultPath": "$.timeout", "Next": "NoAnswer"}],
+      "Next": "StartTranscribe"
+    },
+    "NoAnswer": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${StepsFunctionArn}", "Payload": {"step": "no_answer", "state.$": "$"}},
+      "OutputPath": "$.Payload",
+      "Next": "CallAgain?"
+    },
+    "CallAgain?": {
+      "Type": "Choice",
+      "Choices": [{"Variable": "$.retry", "BooleanEquals": true, "Next": "WaitBeforeRetry"}],
+      "Default": "AlertNoAnswer"
+    },
+    "WaitBeforeRetry": {"Type": "Wait", "Seconds": 10, "Next": "PrepareCall"},
+    "AlertNoAnswer": {
+      "Type": "Task",
+      "Comment": "Amazon SNS tells the family nobody answered.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${StepsFunctionArn}", "Payload": {"step": "alert", "reason": "no_answer", "state.$": "$"}},
+      "OutputPath": "$.Payload",
+      "End": true
+    },
+    "StartTranscribe": {
+      "Type": "Task",
+      "Comment": "Amazon Transcribe starts turning the recorded reply into text.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${StepsFunctionArn}", "Payload": {"step": "start_transcribe", "state.$": "$"}},
+      "OutputPath": "$.Payload",
+      "Next": "TranscriptReady?"
+    },
+    "TranscriptReady?": {
+      "Type": "Choice",
+      "Choices": [{"Variable": "$.transcript_ready", "BooleanEquals": true, "Next": "Assess"}],
+      "Default": "WaitForTranscript"
+    },
+    "WaitForTranscript": {"Type": "Wait", "Seconds": 3, "Next": "CheckTranscribe"},
+    "CheckTranscribe": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${StepsFunctionArn}", "Payload": {"step": "check_transcribe", "state.$": "$"}},
+      "OutputPath": "$.Payload",
+      "Next": "TranscriptReady?"
+    },
+    "Assess": {
+      "Type": "Task",
+      "Comment": "Amazon Bedrock judges: fine, needs a look, or needs help now; and whether the medicine was taken.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${StepsFunctionArn}", "Payload": {"step": "assess", "state.$": "$"}},
+      "OutputPath": "$.Payload",
+      "Next": "AllWell?"
+    },
+    "AllWell?": {
+      "Type": "Choice",
+      "Choices": [{"Variable": "$.assessment.level", "StringEquals": "ok", "Next": "Finish"}],
+      "Default": "AlertFamily"
+    },
+    "AlertFamily": {
+      "Type": "Task",
+      "Comment": "Amazon SNS tells the family what was heard.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${StepsFunctionArn}", "Payload": {"step": "alert", "state.$": "$"}},
+      "OutputPath": "$.Payload",
+      "End": true
+    },
+    "Finish": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${StepsFunctionArn}", "Payload": {"step": "finish", "state.$": "$"}},
+      "OutputPath": "$.Payload",
+      "End": true
+    }
+  }
+}

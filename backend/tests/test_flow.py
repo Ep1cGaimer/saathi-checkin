@@ -1,0 +1,83 @@
+"""End-to-end check-in in mock mode: the same steps Step Functions runs in AWS."""
+import time
+
+import pytest
+
+from saathi import api, config, store
+from saathi.prescription import SAMPLE_LINES
+
+
+@pytest.fixture(autouse=True)
+def fresh(monkeypatch):
+    monkeypatch.setenv("RING_TIMEOUT_SECONDS", "2")
+    monkeypatch.setenv("MAX_ATTEMPTS", "2")
+    config.reload()
+    store.set_repo(None)
+    yield
+    store.set_repo(None)
+
+
+def call(method, path, body=None):
+    status, payload = api.dispatch(method, path, body)
+    assert status == 200, payload
+    return payload
+
+
+def wait_for(checkin_id, statuses, timeout=15):
+    end = time.time() + timeout
+    while time.time() < end:
+        c = call("GET", f"/checkins/{checkin_id}")
+        if c["status"] in statuses:
+            return c
+        time.sleep(0.1)
+    raise AssertionError(f"still {c['status']}")
+
+
+def setup_elder():
+    elder = call("POST", "/elders", {"name": "Kamala Devi", "call_name": "Kamala ji", "language": "hi-IN"})
+    up = call("POST", f"/elders/{elder['id']}/prescription-upload", {"content_type": "image/png"})
+    from saathi import blobs
+    blobs.put_bytes(up["key"], b"fake-png", "image/png")
+    schedule = call("POST", f"/elders/{elder['id']}/prescription", {"key": up["key"]})
+    assert schedule["ocr_lines"] == SAMPLE_LINES and len(schedule["medicines"]) == 4
+    return elder
+
+
+def test_answered_and_fine():
+    elder = setup_elder()
+    c = call("POST", f"/elders/{elder['id']}/checkins", {"slot": "night"})
+    ringing = wait_for(c["id"], {"ringing"})
+    assert "Metformin" in ringing["greeting_text"] and "रात" in ringing["greeting_text"]
+    assert call("GET", f"/elders/{elder['id']}/ringing")["checkin"]["id"] == c["id"]
+    call("POST", f"/checkins/{c['id']}/reply", {"text": "मैं ठीक हूँ, दवा ले ली"})
+    done = wait_for(c["id"], {"ok", "family_alerted"})
+    assert done["status"] == "ok"
+    assert call("GET", f"/elders/{elder['id']}")["alerts"] == []
+
+
+def test_unwell_reply_alerts_family():
+    elder = setup_elder()
+    c = call("POST", f"/elders/{elder['id']}/checkins", {"slot": "morning"})
+    wait_for(c["id"], {"ringing"})
+    call("POST", f"/checkins/{c['id']}/reply", {"text": "bahut chakkar aa raha hai, dawai nahi li"})
+    done = wait_for(c["id"], {"ok", "family_alerted"})
+    assert done["status"] == "family_alerted"
+    alerts = call("GET", f"/elders/{elder['id']}")["alerts"]
+    assert alerts[0]["reason"] == "concern" and "chakkar" in alerts[0]["message"]
+
+
+def test_no_answer_calls_twice_then_alerts():
+    elder = setup_elder()
+    c = call("POST", f"/elders/{elder['id']}/checkins", {"slot": "morning"})
+    done = wait_for(c["id"], {"family_alerted"}, timeout=20)
+    assert done["attempt"] == 2 and "फिर से" in done["greeting_text"]
+    alerts = call("GET", f"/elders/{elder['id']}")["alerts"]
+    assert alerts[0]["reason"] == "no_answer"
+
+
+def test_late_reply_is_refused():
+    elder = setup_elder()
+    c = call("POST", f"/elders/{elder['id']}/checkins", {"slot": "morning"})
+    wait_for(c["id"], {"family_alerted"}, timeout=20)
+    status, body = api.dispatch("POST", f"/checkins/{c['id']}/reply", {"text": "hello"})
+    assert status == 409

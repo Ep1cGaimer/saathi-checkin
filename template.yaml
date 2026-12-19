@@ -1,0 +1,195 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Saathi: a daily voice check-in for elderly people living alone through the cold wave.
+  Textract + Bedrock read the prescription, Polly speaks the call, Transcribe hears the reply,
+  Bedrock judges it, Step Functions runs the call and SNS alerts the family.
+
+Parameters:
+  BedrockModelId:
+    Type: String
+    Default: us.amazon.nova-lite-v1:0
+    Description: Bedrock model or inference profile used to read prescriptions and judge replies.
+  FamilyEmail:
+    Type: String
+    Default: ""
+    Description: Optional. Email address subscribed to family alerts (confirm the SNS email once).
+  ApiToken:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: Optional shared secret. When set, the web pages ask for it once and send it as x-saathi-token.
+  RingTimeoutSeconds:
+    Type: Number
+    Default: 90
+    Description: How long a call rings before it counts as unanswered.
+  DailyCheckinCron:
+    Type: String
+    Default: cron(30 9 * * ? *)
+    Description: When the daily check-in calls start, in India time (Asia/Kolkata).
+
+Conditions:
+  HasFamilyEmail: !Not [!Equals [!Ref FamilyEmail, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    CodeUri: backend/
+    MemorySize: 256
+    Timeout: 30
+    Environment:
+      Variables:
+        SAATHI_MODE: aws
+        TABLE_NAME: !Ref DataTable
+        BUCKET_NAME: !Ref MediaBucket
+        ALERT_TOPIC_ARN: !Ref AlertTopic
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+        RING_TIMEOUT_SECONDS: !Ref RingTimeoutSeconds
+        API_TOKEN: !Ref ApiToken
+
+Resources:
+  DataTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: PK, AttributeType: S}
+        - {AttributeName: SK, AttributeType: S}
+        - {AttributeName: GSI1PK, AttributeType: S}
+        - {AttributeName: GSI1SK, AttributeType: S}
+      KeySchema:
+        - {AttributeName: PK, KeyType: HASH}
+        - {AttributeName: SK, KeyType: RANGE}
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - {AttributeName: GSI1PK, KeyType: HASH}
+            - {AttributeName: GSI1SK, KeyType: RANGE}
+          Projection: {ProjectionType: ALL}
+
+  MediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [PUT, GET]
+            AllowedOrigins: ["*"]
+            AllowedHeaders: ["*"]
+            MaxAge: 3000
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-media
+            Status: Enabled
+            ExpirationInDays: 30
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Saathi family alerts
+
+  FamilyEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasFamilyEmail
+    Properties:
+      TopicArn: !Ref AlertTopic
+      Protocol: email
+      Endpoint: !Ref FamilyEmail
+
+  StepsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Runs each step of a check-in call for Step Functions.
+      Handler: saathi.handlers.steps.handler
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref DataTable}
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}
+        - SNSPublishMessagePolicy: {TopicName: !GetAtt AlertTopic.TopicName}
+        - Statement:
+            - Effect: Allow
+              Action: [polly:SynthesizeSpeech]
+              Resource: "*"
+            - Effect: Allow
+              Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob]
+              Resource: "*"
+            - Effect: Allow
+              Action: [bedrock:InvokeModel]
+              Resource: "*"
+
+  CheckinStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      DefinitionUri: statemachine/checkin.asl.json
+      DefinitionSubstitutions:
+        StepsFunctionArn: !GetAtt StepsFunction.Arn
+      Policies:
+        - LambdaInvokePolicy: {FunctionName: !Ref StepsFunction}
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Family dashboard, phone page and their API.
+      Handler: saathi.handlers.api.handler
+      Timeout: 29
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref CheckinStateMachine
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref DataTable}
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}
+        - Statement:
+            - Effect: Allow
+              Action: [textract:DetectDocumentText]
+              Resource: "*"
+            - Effect: Allow
+              Action: [bedrock:InvokeModel]
+              Resource: "*"
+            - Effect: Allow
+              Action: [states:StartExecution]
+              Resource: !Ref CheckinStateMachine
+            - Effect: Allow
+              Action: [states:SendTaskSuccess]
+              Resource: "*"
+      Events:
+        Root:
+          Type: HttpApi
+          Properties: {Path: /, Method: ANY}
+        Proxy:
+          Type: HttpApi
+          Properties: {Path: "/{proxy+}", Method: ANY}
+
+  DailyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Starts the daily check-in call for every elder.
+      Handler: saathi.handlers.daily.handler
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref CheckinStateMachine
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref DataTable}
+        - Statement:
+            - Effect: Allow
+              Action: [states:StartExecution]
+              Resource: !Ref CheckinStateMachine
+      Events:
+        Daily:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: !Ref DailyCheckinCron
+            ScheduleExpressionTimezone: Asia/Kolkata
+
+Outputs:
+  AppUrl:
+    Description: Open this link. /family is the family dashboard, /phone is the elder's phone page.
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/"
+  StateMachineArn:
+    Value: !Ref CheckinStateMachine
+  MediaBucketName:
+    Value: !Ref MediaBucket

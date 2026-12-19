@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saathi</title><link rel="stylesheet" href="/static/style.css"></head>
+<body class="phone">
+<div class="handset" id="handset">
+  <div id="idle">
+    <div class="clock" id="clock"></div><div class="date" id="date"></div>
+    <div class="avatar">स</div>
+    <div class="who">Saathi</div>
+    <div class="state" id="idleText">आज की कॉल का इंतज़ार है<br><span style="font-size:15px">Waiting for today's call</span></div>
+  </div>
+
+  <div id="incoming" hidden class="ringing" style="width:100%">
+    <div class="avatar">स</div>
+    <div class="who">Saathi</div>
+    <div class="state">कॉल आ रही है · Incoming call</div>
+    <div style="flex:1;min-height:200px"></div>
+    <button class="bigbtn green" id="answerBtn">उठाइए · Answer</button>
+  </div>
+
+  <div id="incall" hidden style="width:100%">
+    <div class="who">Saathi</div>
+    <div class="state" id="callState"></div>
+    <div class="say" id="greeting"></div>
+    <div id="recUi" hidden>
+      <div class="state"><span class="recdot"></span>बोलिए... · Speak now <span id="recSecs"></span></div>
+      <button class="bigbtn" id="doneBtn">हो गया · Done</button>
+    </div>
+    <div id="typeUi" hidden>
+      <textarea id="typed" placeholder="मैं ठीक हूँ, दवा ले ली"></textarea>
+      <button class="bigbtn" id="sendTyped">भेजिए · Send</button>
+    </div>
+    <button class="ghost" id="typeInstead" hidden style="margin-top:16px">Type instead</button>
+  </div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="avatar">स</div>
+    <p class="say">Saathi</p>
+    <button class="bigbtn" id="startBtn">शुरू करें · Switch on</button>
+    <p class="muted" style="margin-top:16px;font-size:14px">Tap once so the phone can ring and speak.</p>
+  </div>
+</div>
+<audio id="player"></audio>
+<script src="/static/app.js"></script>
+<script src="/static/phone.js"></script>
+</body></html>
