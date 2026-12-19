@@ -77,6 +77,11 @@ Needs an AWS account, the AWS CLI with credentials, and the [SAM CLI](https://do
    ```
 3. Confirm the SNS subscription email, then open the `AppUrl` output (`/family` and `/phone`).
 
+Or deploy from GitHub: add repository secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`
+(optional `FAMILY_EMAIL`, `API_TOKEN`), then run the **deploy** workflow from the Actions tab. It deploys the stack,
+prints the live link and runs `scripts/smoke_test.py`, which checks Textract, Bedrock, Polly, Transcribe and the
+family alert end to end (it adds a test elder called "Smoke Test Devi").
+
 Parameters: `BedrockModelId`, `FamilyEmail`, `ApiToken` (optional access code for the pages),
 `RingTimeoutSeconds` (default 90) and `DailyCheckinCron` (India time, default 9:30 AM).
 

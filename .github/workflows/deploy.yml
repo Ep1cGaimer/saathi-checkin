@@ -1,0 +1,46 @@
+name: deploy
+# Runs only when started by hand (Actions tab > deploy > Run workflow).
+# Needs repository secrets AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY; FAMILY_EMAIL and API_TOKEN are optional.
+on:
+  workflow_dispatch:
+    inputs:
+      smoke_test:
+        description: Run the end-to-end check against the deployed stack
+        type: boolean
+        default: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: us-east-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: aws-actions/setup-sam@v2
+        with: {use-installer: true}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+      - run: sam build
+      - name: sam deploy
+        env:
+          FAMILY_EMAIL: ${{ secrets.FAMILY_EMAIL }}
+          API_TOKEN: ${{ secrets.API_TOKEN }}
+        run: |
+          sam deploy --no-confirm-changeset --no-fail-on-empty-changeset \
+            --parameter-overrides "FamilyEmail=${FAMILY_EMAIL}" "ApiToken=${API_TOKEN}"
+      - name: App link
+        id: out
+        run: |
+          url=$(aws cloudformation describe-stacks --stack-name saathi-checkin \
+            --query "Stacks[0].Outputs[?OutputKey=='AppUrl'].OutputValue" --output text)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Saathi is live: ${url}family" >> "$GITHUB_STEP_SUMMARY"
+      - name: Smoke test
+        if: ${{ inputs.smoke_test }}
+        env:
+          SAATHI_API_TOKEN: ${{ secrets.API_TOKEN }}
+        run: pip install boto3 && python scripts/smoke_test.py "${{ steps.out.outputs.url }}"
