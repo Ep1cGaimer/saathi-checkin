@@ -77,6 +77,13 @@ Needs an AWS account, the AWS CLI with credentials, and the [SAM CLI](https://do
    ```
 3. Confirm the SNS subscription email, then open the `AppUrl` output (`/family` and `/phone`).
 
+**No installs: AWS CloudShell.** CloudShell (the terminal icon in the AWS console, region us-east-1) already has
+the SAM CLI. Download this repo as a ZIP from GitHub, upload it with CloudShell's Actions > Upload file, then:
+```bash
+unzip saathi-checkin-main.zip && cd saathi-checkin-main
+sam build && sam deploy --guided --parameter-overrides FamilyEmail=you@example.com RingTimeoutSeconds=45
+```
+
 Or deploy from GitHub: add repository secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`
 (optional `FAMILY_EMAIL`, `API_TOKEN`), then run the **deploy** workflow from the Actions tab. It deploys the stack,
 prints the live link and runs `scripts/smoke_test.py`, which checks Textract, Bedrock, Polly, Transcribe and the
