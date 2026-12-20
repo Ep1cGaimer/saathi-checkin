@@ -37,7 +37,7 @@ The demo uses OpenAI-generated artwork, ElevenLabs voices for Asha and Kamala, a
 
 ## Try it
 
-Follow the [local setup instructions](../README.md#run-it-locally-no-aws-account-needed) for a mock check-in. The AWS deployment is access-controlled.
+Follow the [local setup instructions](../README.md#run-it-locally-no-aws-account-needed) for a mock check-in. On the deployment, select **Try the interactive demo** for a public simulation with prerecorded audio. Live accounts and recordings remain access-controlled. [Watch the AWS demo](https://youtu.be/i0bcHDJ9uzw).
 
 ## What's next
 - A real phone number through Amazon Connect, so the elder can use any basic phone.

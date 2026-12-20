@@ -2,11 +2,17 @@
 
 Built for **WeMakeDevs Winter Hacks** (AWS), December 2026.
 
-[Submission write-up](docs/WRITEUP.md) ? [Demo walkthrough](docs/demo-script.md) ? [Sample prescription](samples/prescription.png)
+[Watch the demo](https://youtu.be/i0bcHDJ9uzw) ? [Submission write-up](docs/WRITEUP.md) ? [Demo walkthrough](docs/demo-script.md) ? [Sample prescription](samples/prescription.png)
 
 Kamala lives alone. Her daughter Asha lives in another city. On a cold morning, a reminder can tell Kamala that her tablets are due. How does Asha know if her mother felt dizzy and skipped them?
 
 Saathi asks in Hindi or Indian English, listens to the answer and puts the reply on a family dashboard. If transcription is unavailable, the family gets an alert to play the recording and call back. The call runs on a browser phone page. A family member reviews the prescription before any medicines are spoken. The demo uses fictional data.
+
+## Try the public demo
+
+Open the deployed site's **Try the interactive demo** button or go directly to `/demo`. Answer as Kamala and choose a sample reply, or miss two calls to see the retry and family alert. Start over to try another outcome.
+
+The browser simulates these choices with fictional data, a prerecorded Amazon Polly greeting and an ElevenLabs reply. The demo makes no private API requests, records nothing and sends no notifications. The live family dashboard and phone remain separate at `/family` and `/phone` and require the deployment access code when configured.
 
 ## How it works
 

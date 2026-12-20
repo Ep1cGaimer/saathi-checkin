@@ -142,3 +142,4 @@ body.phone { background:#102d30; }
   #elderPick { max-width:42vw; }
   .grid2 { grid-template-columns:minmax(0,1fr); }
 }
+.welcome small a, .welcome small a+a { background:none; padding:0; color:var(--ink); text-decoration:underline; }

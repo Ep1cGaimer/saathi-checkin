@@ -1,0 +1,42 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Saathi · A morning with Kamala</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/demo.css">
+  <script defer src="/static/demo.js"></script>
+</head>
+<body>
+<header class="top"><a class="logo" href="/">Saa<span>thi</span></a><div class="spacer"></div>Interactive demo<button id="reset">Start over</button></header>
+<main>
+  <div class="story">
+    <div><h1>How’s Mum this morning?</h1>
+    <p>Asha lives a train ride away from her mother, Kamala. Try their morning check-in in Hindi.</p></div>
+    <img src="/static/chai.jpg" alt="Kamala and Asha having chai in separate homes">
+  </div>
+  <div class="grid2">
+    <section class="card" id="family">
+      <h2>Asha’s dashboard</h2>
+      <p class="sub">Kamala Devi · Sunday, 9:30 AM IST</p>
+      <div id="outcome" aria-live="polite"></div>
+      <details>
+        <summary>Confirmed morning reminders</summary>
+        <p>Amlodipine · Metformin · Vitamin D3 (Sunday)</p>
+        <a href="/static/sample-prescription.png" target="_blank" rel="noopener">View fictional prescription ↗</a>
+      </details>
+      <button id="start">Call Mum now</button>
+    </section>
+    <section class="card" id="phone">
+      <h2>Kamala’s phone</h2>
+      <div class="seal" aria-hidden="true">स</div>
+      <div aria-live="polite"><strong id="state"></strong><p id="caption"></p></div>
+      <div class="row" id="actions"></div>
+      <audio controls hidden id="audio"></audio>
+    </section>
+  </div>
+  <footer>Fictional family · Prerecorded voices · Simulated calls and alerts<br>No microphone, personal data or real notifications. <a href="https://youtu.be/i0bcHDJ9uzw">See the AWS deployment in action ↗</a></footer>
+</main>
+</body></html>

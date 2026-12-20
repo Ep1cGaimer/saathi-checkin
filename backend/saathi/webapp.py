@@ -5,7 +5,7 @@ import mimetypes
 from pathlib import Path
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
-PAGES = {"/": "index.html", "/family": "family.html", "/phone": "phone.html"}
+PAGES = {"/": "index.html", "/demo": "demo.html", "/family": "family.html", "/phone": "phone.html"}
 
 
 def serve(path: str) -> tuple[int, str, bytes]:
