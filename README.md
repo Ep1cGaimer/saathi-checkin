@@ -2,12 +2,11 @@
 
 Built for **WeMakeDevs Winter Hacks** (AWS), December 2026.
 
-Every winter, cold waves hit elderly people who live alone hardest. A missed blood-pressure tablet or an unanswered
-phone often goes unnoticed until it's too late, because the family lives in another city.
+[Submission write-up](docs/submission.md) ? [Demo walkthrough](docs/demo-script.md) ? [Sample prescription](samples/prescription.png)
 
-Saathi calls them every morning in Hindi. It asks how they feel, reminds them which tablets are due (read straight
-from the doctor's prescription), listens to the reply, and tells the family at once if there's no answer or they
-sound unwell.
+Kamala lives alone. Her daughter Asha lives in another city. On a cold morning, a reminder can tell Kamala that her tablets are due. How does Asha know if her mother felt dizzy and skipped them?
+
+Saathi asks in Hindi or Indian English, listens to the answer and puts the transcript and any concern on a family dashboard. The call runs on a browser phone page. A family member reviews the prescription before any medicines are spoken. The demo uses fictional data.
 
 ## How it works
 
@@ -15,7 +14,7 @@ sound unwell.
 Family dashboard                                   Elder's phone page
   |  photo of prescription                            ^  rings, speaks, records reply
   v                                                   |
-Amazon S3 --> Amazon Textract --> Amazon Bedrock      |
+Amazon S3 --> OCR or vision --> Amazon Bedrock      |
                 (reads text)      (medicine schedule) |
                                                       |
 EventBridge Scheduler (daily) / "Call now"            |
@@ -24,14 +23,14 @@ EventBridge Scheduler (daily) / "Call now"            |
         2. Ring and wait for the reply (task token), call again once if unanswered
         3. Amazon Transcribe turns the recorded reply into text (hi-IN / en-IN)
         4. Amazon Bedrock judges it: ok / concern / urgent, and whether the medicine was taken
-        5. Amazon SNS emails the family when it isn't ok, and the dashboard shows the alert
+        5. The dashboard shows the alert and SNS publishes to any confirmed subscribers
   Amazon DynamoDB stores elders, schedules, calls and alerts. AWS Lambda runs every step and the web pages.
 ```
 
 | AWS service | What it does in Saathi |
 |---|---|
-| Amazon Textract | Reads the prescription photo |
-| Amazon Bedrock (Nova Lite by default) | Turns prescription text into a schedule; judges the spoken reply |
+| Amazon Textract | Primary prescription text reader when available |
+| Amazon Bedrock (Nova Lite by default) | Reads images when Textract requires a subscription, drafts schedules and assesses replies |
 | Amazon Polly | Speaks the call in Hindi or Indian English |
 | Amazon Transcribe | Turns the elder's recorded reply into text |
 | AWS Step Functions | Runs each call: ring, wait, retry, understand, escalate |
@@ -40,8 +39,7 @@ EventBridge Scheduler (daily) / "Call now"            |
 | AWS Lambda, API Gateway, EventBridge Scheduler | API, web pages, daily trigger |
 | AWS SAM | Infrastructure as code (`template.yaml`) |
 
-Safety net: if a Bedrock reply can't be used, keyword rules take over, and the rules can only raise the alert level
-the model gives, never lower it, so a clear "chest pain" is never missed.
+Keyword rules can raise the alert level or take over if model parsing fails. Speech recognition, image extraction and classification can all make mistakes. Use fictional data only. This prototype cannot diagnose illness or summon emergency help.
 
 ## Run it locally (no AWS account needed)
 
@@ -73,9 +71,9 @@ Needs an AWS account, the AWS CLI with credentials, and the [SAM CLI](https://do
 2. Deploy:
    ```bash
    sam build
-   sam deploy --guided --parameter-overrides FamilyEmail=you@example.com
+   sam deploy --guided
    ```
-3. Confirm the SNS subscription email, then open the `AppUrl` output (`/family` and `/phone`).
+3. Set a strong random `ApiToken` when prompted. Keep secrets out of tracked config files. Leave `FamilyEmail` empty for a dashboard-only demo or confirm the SNS subscription if you supply an address. Open the `AppUrl` output (`/family` and `/phone`).
 
 Or deploy from GitHub: add repository secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`
 (optional `FAMILY_EMAIL`, `API_TOKEN`), then run the **deploy** workflow from the Actions tab. It deploys the stack,
@@ -85,8 +83,7 @@ family alert end to end (it adds a test elder called "Smoke Test Devi").
 Parameters: `BedrockModelId`, `FamilyEmail`, `ApiToken` (optional access code for the pages),
 `RingTimeoutSeconds` (default 90) and `DailyCheckinCron` (India time, default 9:30 AM).
 
-Cost for a demo is small: each call is a few Polly characters, one short Transcribe job and two small Bedrock calls.
-Media in S3 expires after 30 days. Run `sam delete` when you're done.
+Every saved profile is scheduled for a daily check-in at 09:30 IST by default. AWS usage can incur charges. Media expires after 30 days. For teardown, empty the stack?s media bucket before running `sam delete`. Review retained logs and SAM artifacts separately.
 
 ## Project layout
 

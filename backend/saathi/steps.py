@@ -21,7 +21,8 @@ def prepare_call(state: dict) -> dict:
     attempt = int(state.get("attempt", 1))
     ist = clock.now_ist()
     slot = state.get("slot") or prescription.slot_for_hour(ist.hour)
-    meds_due = prescription.due_now(repo.get_schedule(elder["id"]), slot, ist.strftime("%A"))
+    schedule = repo.get_schedule(elder["id"]) or {}
+    meds_due = prescription.due_now(schedule, slot, ist.strftime("%A")) if schedule.get("confirmed") else []
     text = voice.greeting_text(elder, meds_due, slot, attempt)
     lang = elder.get("language", "hi-IN")
     audio_key = voice.synthesize(text, lang, f"audio/{state['checkin_id']}/greeting-{attempt}.mp3")

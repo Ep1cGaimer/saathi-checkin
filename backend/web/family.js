@@ -53,7 +53,7 @@ function renderSchedule(s) {
   if (editing) return;
   const el = document.getElementById("schedule");
   if (!s || !s.medicines) { el.innerHTML = `<p class="muted">No prescription yet.</p>`; return; }
-  const src = s.source === "bedrock" ? "read by Amazon Textract + Bedrock" : "read by the backup rules";
+  const src = s.source === "bedrock" ? (s.reader === "bedrock" ? "read by Amazon Bedrock" : "read by Amazon Textract + Bedrock") : "read by the backup rules";
   document.getElementById("rxState").textContent = s.confirmed ? "Schedule confirmed." : `Check this before saving (${src}).`;
   el.innerHTML = `<table><thead><tr><th>Medicine</th><th>When</th><th>Food</th></tr></thead><tbody>` +
     s.medicines.map((m, i) => `<tr data-i="${i}">
@@ -85,7 +85,7 @@ async function sendPrescription(blob, type) {
     st.textContent = "Uploading photo...";
     const up = await api("POST", `/elders/${elderId}/prescription-upload`, { content_type: type });
     await upload(up.upload_url, blob, type);
-    st.textContent = mode === "mock" ? "Reading the prescription..." : "Amazon Textract is reading the prescription, Bedrock is building the schedule...";
+    st.textContent = "Reading the prescription and preparing the schedule...";
     editing = false;
     await api("POST", `/elders/${elderId}/prescription`, { key: up.key });
     await refresh();
@@ -134,7 +134,7 @@ function resultHtml(c) {
 function renderAlerts(alerts) {
   const el = document.getElementById("alerts");
   el.innerHTML = alerts.length ? alerts.map(a => `<div class="alert ${a.reason === "concern" ? "concern" : ""}"><strong>${esc(a.headline)}</strong>
-    <span class="muted"> · ${when(a.created_at)}${a.delivered ? " · emailed" : ""}</span>\n${esc(a.message)}</div>`).join("")
+    <span class="muted"> · ${when(a.created_at)}${a.delivered ? " · published to SNS" : ""}</span>\n${esc(a.message)}</div>`).join("")
     : `<p class="muted">No alerts.</p>`;
 }
 

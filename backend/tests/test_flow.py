@@ -33,14 +33,25 @@ def wait_for(checkin_id, statuses, timeout=15):
     raise AssertionError(f"still {c['status']}")
 
 
-def setup_elder():
+def setup_elder(confirm=True):
     elder = call("POST", "/elders", {"name": "Kamala Devi", "call_name": "Kamala ji", "language": "hi-IN"})
     up = call("POST", f"/elders/{elder['id']}/prescription-upload", {"content_type": "image/png"})
     from saathi import blobs
     blobs.put_bytes(up["key"], b"fake-png", "image/png")
     schedule = call("POST", f"/elders/{elder['id']}/prescription", {"key": up["key"]})
     assert schedule["ocr_lines"] == SAMPLE_LINES and len(schedule["medicines"]) == 4
+    if confirm:
+        call("PUT", f"/elders/{elder['id']}/schedule", {"medicines": schedule["medicines"]})
     return elder
+
+
+def test_draft_is_never_spoken():
+    elder = setup_elder(confirm=False)
+    c = call("POST", f"/elders/{elder['id']}/checkins", {"slot": "night"})
+    ringing = wait_for(c["id"], {"ringing"})
+    assert "Metformin" not in ringing["greeting_text"]
+    call("POST", f"/checkins/{c['id']}/reply", {"text": "I am fine"})
+    wait_for(c["id"], {"ok", "family_alerted"})
 
 
 def test_answered_and_fine():

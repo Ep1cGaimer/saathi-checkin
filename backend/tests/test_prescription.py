@@ -26,3 +26,26 @@ def test_due_now_respects_weekday_and_slot():
     morning_monday = [m["name"] for m in prescription.due_now(schedule, "morning", "Monday")]
     assert "Vitamin D3" in morning_sunday and "Vitamin D3" not in morning_monday
     assert [m["name"] for m in prescription.due_now(schedule, "night", "Monday")] == ["Metformin", "Atorvastatin"]
+
+def test_subscription_error_uses_image_reader(monkeypatch):
+    import dataclasses
+    from botocore.exceptions import ClientError
+
+    def unavailable(image):
+        raise ClientError({"Error": {"Code": "SubscriptionRequiredException"}}, "DetectDocumentText")
+
+    def converse(system, user, **kwargs):
+        if "image" in kwargs:
+            assert kwargs["image"] == b"fictional photo"
+            return "Tab Amlodipine 5mg 1-0-0"
+        assert "Amlodipine" in user
+        return '{"medicines":[{"name":"Amlodipine","times":["morning"]}]}'
+
+    settings = prescription.config.settings
+    monkeypatch.setattr(prescription.config, "settings", dataclasses.replace(settings, mode="aws"))
+    monkeypatch.setattr(prescription, "read_text", unavailable)
+    monkeypatch.setattr(prescription.llm, "converse", converse)
+    schedule = prescription.build_schedule(b"fictional photo", "sample.png")
+    assert schedule["reader"] == schedule["source"] == "bedrock"
+    assert not schedule["confirmed"]
+    assert schedule["medicines"][0]["name"] == "Amlodipine"

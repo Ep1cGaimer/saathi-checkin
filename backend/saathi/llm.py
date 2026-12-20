@@ -7,14 +7,18 @@ import re
 from . import config
 
 
-def converse(system: str, user: str, max_tokens: int = 800) -> str:
+def converse(system: str, user: str, max_tokens: int = 800, *, image: bytes | None = None) -> str:
     import boto3
     s = config.settings
     client = boto3.client("bedrock-runtime", region_name=s.region)
+    content = [{"text": user}]
+    if image is not None:
+        fmt = "png" if image.startswith(b"\x89PNG") else "jpeg"
+        content.append({"image": {"format": fmt, "source": {"bytes": image}}})
     res = client.converse(
         modelId=s.bedrock_model_id,
         system=[{"text": system}],
-        messages=[{"role": "user", "content": [{"text": user}]}],
+        messages=[{"role": "user", "content": content}],
         inferenceConfig={"maxTokens": max_tokens, "temperature": 0},
     )
     parts = res["output"]["message"]["content"]
