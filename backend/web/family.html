@@ -3,10 +3,10 @@
 <title>Saathi: family dashboard</title><link rel="stylesheet" href="/static/style.css"></head>
 <body>
 <header class="top"><div class="logo">Saa<span>thi</span></div><span class="muted">Family dashboard</span>
-  <div class="spacer"></div><select id="elderPick" style="width:auto"></select><span class="mode"></span></header>
+  <div class="spacer"></div><select id="elderPick" aria-label="Family member" style="width:auto"></select><span class="mode"></span></header>
 <main>
   <section class="card" id="setup" hidden>
-    <h2>Who should Saathi call?</h2>
+    <div class="family-art"></div><h2>Who should Saathi call?</h2>
     <p class="sub">Set this up once for your parent or grandparent.</p>
     <div class="grid2">
       <div><label>Full name</label><input id="fName" placeholder="Kamala Devi"></div>
@@ -21,33 +21,33 @@
     <div class="grid2">
       <section class="card">
         <h2>Prescription</h2>
-        <p class="sub">Take a photo of the doctor's prescription. Saathi reads it and builds the medicine schedule.</p>
+        <p class="sub">Compare each reminder with the original before saving.</p>
         <div class="row">
           <label class="ghost" style="margin:0"><input type="file" id="rxFile" accept="image/jpeg,image/png" capture="environment" hidden>
             <span class="badge" style="cursor:pointer;padding:9px 14px">Upload photo</span></label>
-          <button class="ghost" id="sampleBtn">Use the sample prescription</button>
+          <button class="ghost" id="sampleBtn">Use sample</button>
         </div>
         <p class="muted" id="rxState" style="font-size:13px"></p>
         <div id="schedule"></div>
       </section>
 
       <section class="card">
-        <h2>Today's check-in</h2>
-        <p class="sub">Saathi calls every day at the set time. You can also call now to try it.</p>
+        <div class="family-art"></div><h2>Today's check-in</h2>
+        <p class="sub">Start a call or wait for the daily check-in.</p>
         <div class="row">
           <select id="slot" style="width:auto">
             <option value="">Medicines due now</option><option value="morning">Morning medicines</option>
             <option value="afternoon">Afternoon medicines</option><option value="night">Night medicines</option>
           </select>
           <button id="callBtn">Call now</button>
-          <a id="phoneLink" target="_blank">Open their phone</a>
+          <a id="phoneLink" target="_blank">Phone view</a>
         </div>
         <ul class="timeline" id="timeline"></ul>
         <div id="lastResult"></div>
       </section>
     </div>
 
-    <section class="card"><h2>Alerts</h2><p class="sub">Also sent to your email when it is set up.</p><div id="alerts"></div></section>
+    <section class="card"><h2>Alerts</h2><p class="sub">Email is optional. Alerts appear here after each concern or missed call.</p><div id="alerts"></div></section>
     <section class="card"><h2>Past check-ins</h2><div id="history"></div></section>
   </div>
 </main>

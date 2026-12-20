@@ -1,15 +1,15 @@
-# Saathi demo walkthrough
+# Saathi | Asha and Kamala
 
-Use the fictional Kamala Devi profile and the bundled prescription. Keep tokens, signed media URLs and account details off camera.
+A fictional family story filmed on the AWS deployment. The English captions translate the Hindi dialogue. Recording and processing waits are shortened.
 
-| Time | Picture and sound |
+| Time | What to watch |
 | --- | --- |
-| 0:00–0:12 | Open on the ringing web phone. Kamala lives alone. Asha lives in another city. On a cold morning, what happens if Mum feels too dizzy to take her tablets? |
-| 0:12–0:35 | Show the family dashboard, sample photo and extracted medicines. Compare the morning and night boxes against the image. Confirm the schedule. |
-| 0:35–0:48 | Put the web phone beside the dashboard. Select morning medicines and start the call. Explain that the scheduled call runs at 9:30 AM IST. |
-| 0:48–1:22 | Answer. Let the real Polly greeting play without narration. Subtitle the Hindi exchange in English. Use a fictional spoken reply about dizziness and a missed dose. |
-| 1:22–1:45 | Cut the processing wait. Show the transcript, concern and dashboard alert. Explain that Asha can call back. Email subscriptions are optional and disabled for this demo. |
-| 1:45–2:10 | Follow this execution in Step Functions. Explain the callback, transcription, assessment and alert. Trace the separate unanswered branch and its single retry. |
-| 2:10–2:20 | Close on the family dashboard. Asha has the words her mother used and a reason to call her now. |
-
-Before publishing, verify every claim against the recorded run. Label synthetic speech and time cuts. Check the unlisted YouTube link while signed out.
+| 0:00 | Asha misses sharing morning chai with her mum. They now live a train ride apart. |
+| 0:18 | Asha chooses Hindi and uploads a fictional prescription. Bedrock drafts the schedule. |
+| 0:30 | An earlier test shows an extra afternoon reminder. Asha compares it with the original and corrects it. The final run read this row correctly. |
+| 0:42 | The family can wait for the scheduled call or start one now. The browser phone must stay open. |
+| 0:53 | Amazon Polly asks how Kamala feels and reads the confirmed reminders. |
+| 1:12 | Kamala replies in Hindi. Her fictional voice is fed into the browser microphone for the demo. |
+| 1:19 | With Transcribe unavailable, Saathi flags the recording for human review. Asha listens back. |
+| 1:32 | A timeline drawn from two Step Functions histories shows the unanswered retry and the audio review alert. SNS had no email subscriber. |
+| 1:44 | Asha decides to call her mother back. |

@@ -2,6 +2,7 @@
 (saathi.handlers.api) and by the local FastAPI server (local/server.py)."""
 from __future__ import annotations
 
+from datetime import datetime
 import re
 import uuid
 
@@ -179,7 +180,8 @@ def ringing(_body, elder_id):
     """What the elder's phone page polls: the call that is ringing right now, if any."""
     _elder_or_404(elder_id)
     for c in store.repo().list_checkins(elder_id, 3):
-        if c.get("status") == "ringing":
+        if (c.get("status") == "ringing" and
+                (clock.now_utc() - datetime.fromisoformat(c["ringing_at"])).total_seconds() < config.settings.ring_timeout_seconds):
             return {"checkin": _public_checkin(c)}
     return {"checkin": None}
 

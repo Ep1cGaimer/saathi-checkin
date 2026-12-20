@@ -92,3 +92,19 @@ def test_late_reply_is_refused():
     wait_for(c["id"], {"family_alerted"}, timeout=20)
     status, body = api.dispatch("POST", f"/checkins/{c['id']}/reply", {"text": "hello"})
     assert status == 409
+
+
+def test_unavailable_transcription_preserves_recording(monkeypatch):
+    from botocore.exceptions import ClientError
+    from saathi import steps
+
+    def unavailable(*args):
+        raise ClientError({"Error": {"Code": "SubscriptionRequiredException"}}, "StartTranscriptionJob")
+
+    monkeypatch.setattr(steps.voice, "start_transcription", unavailable)
+    store.repo().put_checkin({"id": "demo", "elder_id": "e", "created_at": "now"})
+    state = steps.start_transcribe({"checkin_id": "demo", "reply": {"audio_key": "demo.webm"}})
+    assert state["transcript_ready"]
+    result = steps.assess(state)["assessment"]
+    assert result["source"] == "audio_review" and result["level"] == "concern"
+    assert store.repo().get_checkin("demo")["reply_key"] == "demo.webm"

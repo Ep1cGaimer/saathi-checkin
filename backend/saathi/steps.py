@@ -56,9 +56,14 @@ def start_transcribe(state: dict) -> dict:
     audio_key = reply["audio_key"]
     job = f"saathi-{state['checkin_id']}-{state.get('attempt', 1)}"
     out_key = f"transcripts/{state['checkin_id']}.json"
-    voice.start_transcription(job, audio_key, state.get("language", "hi-IN"), out_key)
     repo.update_checkin(state["checkin_id"], status="listening", task_token=None,
                         reply_key=audio_key, answered_at=clock.now_iso())
+    from botocore.exceptions import ClientError
+    try:
+        voice.start_transcription(job, audio_key, state.get("language", "hi-IN"), out_key)
+    except ClientError as exc:
+        return {**state, "transcribe_error": exc.response["Error"]["Code"],
+                "transcript": "", "transcript_ready": True}
     return {**state, "transcribe_job": job, "transcript_key": out_key, "transcript_ready": False,
             "polls": 0}
 
@@ -76,7 +81,11 @@ def check_transcribe(state: dict) -> dict:
 
 def assess(state: dict) -> dict:
     checkin = store.repo().get_checkin(state["checkin_id"]) or {}
-    result = assess_mod.assess(state.get("transcript", ""), checkin.get("meds_due", []))
+    if state.get("transcribe_error") or (checkin.get("reply_key") and not state.get("transcript", "").strip()):
+        result = {"level": "concern", "source": "audio_review", "took_medicine": "unclear",
+                  "summary": "No transcript available. Listen to the voice message and call back."}
+    else:
+        result = assess_mod.assess(state.get("transcript", ""), checkin.get("meds_due", []))
     store.repo().update_checkin(state["checkin_id"], transcript=state.get("transcript", ""),
                                 assessment=result, status="assessed")
     return {**state, "assessment": result}

@@ -17,11 +17,14 @@ async function init() {
 }
 
 function showSetup() {
+  clearInterval(pollTimer);
   document.getElementById("setup").hidden = false;
   document.getElementById("dash").hidden = true;
 }
 
 async function select(id) {
+  editing = false;
+  document.getElementById("rxState").textContent = "";
   elderId = id; localStorage.setItem("saathi-elder", id);
   document.getElementById("setup").hidden = true;
   document.getElementById("dash").hidden = false;
@@ -63,8 +66,9 @@ function renderSchedule(s) {
       <td class="slots">${["morning", "afternoon", "night"].map(t => `<label><input type="checkbox" value="${t}" ${m.times.includes(t) ? "checked" : ""}>${SLOT_LABEL[t]}</label>`).join("<br>")}</td>
       <td><select class="mFood"><option value=""></option>${["after food", "before food"].map(f => `<option ${m.food === f ? "selected" : ""}>${f}</option>`).join("")}</select></td>
     </tr>`).join("") + `</tbody></table>
-    <div class="row" style="margin-top:12px"><button id="saveRx">${s.confirmed ? "Save changes" : "Looks right, save"}</button></div>`;
+    <div class="row" style="margin-top:12px"><button id="saveRx">${s.confirmed ? "Save changes" : "Confirm schedule"}</button></div>`;
   el.querySelectorAll("input,select").forEach(i => i.addEventListener("focus", () => (editing = true)));
+  el.onchange = () => { document.getElementById("rxState").textContent = "Unsaved changes. Check the schedule before saving."; };
   document.getElementById("saveRx").onclick = () => saveSchedule(s);
 }
 
@@ -105,14 +109,14 @@ document.getElementById("callBtn").onclick = async () => {
 
 function renderLive(c) {
   const tl = document.getElementById("timeline"), res = document.getElementById("lastResult");
-  if (!c) { tl.innerHTML = `<li>No calls yet.</li>`; res.innerHTML = ""; return; }
+  if (!c) { delete res.dataset.key; tl.innerHTML = `<li>No calls yet.</li>`; res.innerHTML = ""; return; }
   const order = ["starting", "dialing", "ringing", "no_answer", "listening", "assessed", "ok", "family_alerted", "error"];
   const at = order.indexOf(c.status);
   const items = [
     ["Saathi is calling" + (c.attempt > 1 ? ` (try ${c.attempt})` : ""), at >= 1, c.status === "dialing" || c.status === "starting"],
     ["Phone is ringing", at >= 2 && c.status !== "dialing", c.status === "ringing"],
     ["Answered and listening", at >= 4, c.status === "listening"],
-    ["Understood the reply", at >= 5 && c.assessment, c.status === "assessed"],
+    [c.assessment?.source === "audio_review" ? "Voice message saved" : "Understood the reply", at >= 5 && c.assessment, c.status === "assessed"],
   ];
   let html = items.map(([t, done, now]) => `<li class="${now ? "now" : done ? "done" : ""}">${t}</li>`).join("");
   if (c.status === "ok") html += `<li class="done">All well, nothing to do</li>`;
@@ -120,12 +124,22 @@ function renderLive(c) {
   if (c.status === "no_answer") html += `<li class="now">No answer, calling again</li>`;
   if (c.status === "error") html += `<li class="bad done">Something failed: ${esc(c.error)}</li>`;
   tl.innerHTML = html;
-  res.innerHTML = c.transcript !== undefined && c.assessment ? resultHtml(c) : "";
+  // Preserve the playhead across dashboard refreshes.
+  const key = JSON.stringify([c.id, c.status, c.assessment, !!c.reply_url]);
+  if (res.dataset.key !== key) {
+    res.dataset.key = key;
+    res.innerHTML = c.transcript !== undefined && c.assessment ? resultHtml(c) : "";
+  }
 }
 
 function resultHtml(c) {
   const a = c.assessment || {};
-  const med = { yes: "took the medicine", no: "did not take the medicine", unclear: "medicine unclear", "n/a": "" }[a.took_medicine] || "";
+  if (a.source === "audio_review") return `<div class="review">
+    <strong>Voice message to review</strong>
+    <p>${esc(a.summary)}</p>
+    ${c.reply_url ? `<audio controls src="${esc(c.reply_url)}"></audio>` : ""}
+    </div>`;
+  const med = { yes: "Medicine taken", no: "Medicine missed", unclear: "medicine unclear", "n/a": "" }[a.took_medicine] || "";
   return `<div style="margin-top:10px"><span class="badge ${a.level}">${esc(a.level)}</span> ${med ? `<span class="badge">${med}</span>` : ""}
     <p class="quote">"${esc(c.transcript || "(silence)")}"</p><p class="muted">${esc(a.summary || a.reason || "")}</p>
     ${c.reply_url ? `<audio controls src="${c.reply_url}"></audio>` : ""}</div>`;
@@ -144,7 +158,8 @@ function renderHistory(list) {
     <span class="badge ${c.assessment?.level || (c.status === "family_alerted" ? "no_answer" : "")}">${esc(c.assessment?.level || c.status)}</span>
     ${c.slot ? `<span class="muted">${SLOT_LABEL[c.slot]} call</span>` : ""}</div>
     ${c.greeting_text ? `<div class="muted" style="margin-top:4px">Saathi said: ${esc(c.greeting_text)}</div>` : ""}
-    ${c.transcript !== undefined ? `<div class="quote">They said: "${esc(c.transcript || "(silence)")}"</div>` : ""}</div>`).join("")
+    ${c.reply_url ? `<a href="${esc(c.reply_url)}" target="_blank" rel="noopener">Play voice message</a>` : ""}
+    ${c.transcript ? `<div class="quote">They said: "${esc(c.transcript || "(silence)")}"</div>` : ""}</div>`).join("")
     : `<p class="muted">No calls yet.</p>`;
 }
 

@@ -6,7 +6,7 @@ Built for **WeMakeDevs Winter Hacks** (AWS), December 2026.
 
 Kamala lives alone. Her daughter Asha lives in another city. On a cold morning, a reminder can tell Kamala that her tablets are due. How does Asha know if her mother felt dizzy and skipped them?
 
-Saathi asks in Hindi or Indian English, listens to the answer and puts the transcript and any concern on a family dashboard. The call runs on a browser phone page. A family member reviews the prescription before any medicines are spoken. The demo uses fictional data.
+Saathi asks in Hindi or Indian English, listens to the answer and puts the reply on a family dashboard. If transcription is unavailable, the family gets an alert to play the recording and call back. The call runs on a browser phone page. A family member reviews the prescription before any medicines are spoken. The demo uses fictional data.
 
 ## How it works
 
@@ -84,8 +84,7 @@ sam build && sam deploy --guided
 
 Or deploy from GitHub: add repository secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`
 (optional `FAMILY_EMAIL`, `API_TOKEN`), then run the **deploy** workflow from the Actions tab. It deploys the stack,
-prints the live link and runs `scripts/smoke_test.py`, which checks Textract, Bedrock, Polly, Transcribe and the
-family alert end to end (it adds a test elder called "Smoke Test Devi").
+prints the live link and runs `scripts/smoke_test.py`, which exercises the prescription, call and family alert paths (it adds a test elder called "Smoke Test Devi").
 
 Parameters: `BedrockModelId`, `FamilyEmail`, `ApiToken` (optional access code for the pages),
 `RingTimeoutSeconds` (default 90) and `DailyCheckinCron` (India time, default 9:30 AM).

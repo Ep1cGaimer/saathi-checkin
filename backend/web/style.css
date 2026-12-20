@@ -72,3 +72,73 @@ textarea { width: 100%; font: inherit; font-size: 20px; padding: 12px; border-ra
 
 /* A dismissed start overlay must stop intercepting taps. */
 [hidden] { display: none !important; }
+
+/* Family album */
+:root {
+  --bg:#f7f4ed; --ink:#143b3c; --muted:#526663; --line:#d8ded6;
+  --accent:#b84323; --ok:#106654; --warn:#854106; --radius:22px;
+  font-family:"Segoe UI",system-ui,sans-serif;
+}
+header.top { background:var(--ink); padding:13px max(5%, calc((100% - 1080px)/2)); color:#fff7e8; }
+header.top .logo { font:bold 32px Georgia,serif; letter-spacing:-1.5px; }
+header.top .logo span { color:#ffac7d; }
+header.top .muted { color:#cae2d8; border-left:1px solid #598080; padding-left:16px; }
+.mode { background:none; color:#e1efdb; font-weight:600; }
+.mode:before { content:""; display:inline-block; width:8px; height:8px; background:#97dab2; margin-right:7px; border-radius:50%; }
+main { max-width:1130px; padding:28px 24px 60px; }
+#dash { display:grid; gap:20px; min-width:0; }
+.card { min-width:0; padding:26px; box-shadow:0 6px 22px #15363506; overflow:hidden; }
+.card h2,.welcome h1,.handset .who,#startOverlay .say { font:normal 32px/1.15 Georgia,serif; letter-spacing:-1px; }
+.card .sub { margin:8px 0 20px; font-size:15px; }
+.family-art { margin:-26px -26px 22px; height:185px; background:url('/static/chai.jpg') center 39%/cover; }
+#setup { max-width:780px; width:100%; margin:auto; }
+#setup .family-art { height:242px; }
+#setup label { font-size:15px; font-weight:600; }
+button,.welcome a { border-radius:28px; padding:12px 22px; transition:transform .16s; }
+button:hover,.welcome a:hover { transform:translateY(-2px); }
+input,select { color:var(--ink); min-width:0; }
+.slots input { accent-color:var(--ok); width:17px; height:17px; }
+.slots label { font-size:14px; cursor:pointer; }
+.mFood { padding:7px 3px; min-width:105px; }
+.mName { font-weight:600; }
+td { font-size:15px; }
+#rxState:not(:empty) { padding:10px 14px; border-radius:8px; background:#edf5ed; color:#215745; font-weight:600; }
+.row label.ghost span { background:var(--ink); color:white; font-size:15px; display:block; }
+#phoneLink { font-weight:600; margin-left:5px; }
+.timeline { margin:22px 0; }
+.timeline li { border-left:2px solid var(--line); margin-left:9px; padding:6px 0 6px 22px; }
+.timeline li:before { left:-7px; width:12px; height:12px; top:12px; box-shadow:0 0 0 4px white; }
+.timeline li.done { color:var(--ok); border-color:var(--ok); }
+.timeline li.bad { color:var(--accent); font-weight:700; }
+.review { background:#fff1de; border-radius:16px; padding:18px; color:#753916; }
+.review strong,.alert strong { font-size:20px; }
+.review p { margin:6px 0 12px; }
+audio { display:block; width:100%; }
+.alert { padding:15px 20px; line-height:1.7; }
+.welcome { text-align:center; max-width:1060px; gap:18px; }
+.welcome img { width:100%; max-height:46vh; object-fit:cover; object-position:center 38%; border-radius:24px; }
+.welcome h1 { margin:12px 0 0; font-size:clamp(36px,5vw,68px); }
+.welcome p { max-width:660px; margin:auto; color:var(--muted); font-size:20px; }
+.welcome .row { justify-content:center; }
+.welcome a { text-decoration:none; background:var(--accent); color:white; font-weight:600; }
+.welcome a+a { background:var(--ink); }
+body.phone { background:#102d30; }
+.handset,.overlay { background:#fff8eb; }
+.handset .avatar { margin:45px auto 32px; box-shadow:0 0 0 13px #f6d8bd,0 0 0 28px #fbead6; }
+.handset .who,#startOverlay .say { font-size:44px; margin:18px 0; }
+.handset .state { color:#375959; }
+#incoming:before,#idle:before { content:""; display:block; margin:-28px -22px 0; height:185px; background:url('/static/chai.jpg') center 43%/cover; border-radius:36px 36px 0 0; }
+#incoming > div[style] { min-height:46px !important; }
+#answerBtn { border-radius:48px; background:#0c6c54; }
+#incall .say { font-size:21px; padding:14px; background:white; border:1px solid #e9decf; border-radius:20px; }
+@media(max-width:800px) {
+  header.top .muted { display:none; }
+  main { padding:14px; }
+  header.top { padding:12px; gap:5px; flex-wrap:wrap; }
+  .card { padding:18px; }
+  .family-art { margin:-18px -18px 18px; }
+  #schedule { overflow-x:auto; }
+  #schedule table { min-width:390px; }
+  #elderPick { max-width:42vw; }
+  .grid2 { grid-template-columns:minmax(0,1fr); }
+}
