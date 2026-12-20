@@ -69,3 +69,6 @@ body.phone { background: #1d1a18; display: flex; justify-content: center; align-
 .recdot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--bad); margin-right: 8px; animation: pulse 1s infinite; }
 .overlay { position: absolute; inset: 0; background: rgba(251,246,239,.97); border-radius: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; }
 textarea { width: 100%; font: inherit; font-size: 20px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); min-height: 110px; }
+
+/* A dismissed start overlay must stop intercepting taps. */
+[hidden] { display: none !important; }
