@@ -1,4 +1,4 @@
-﻿# Saathi demo walkthrough
+# Saathi demo walkthrough
 
 Use the fictional Kamala Devi profile and the bundled prescription. Keep tokens, signed media URLs and account details off camera.
 

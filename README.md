@@ -2,7 +2,7 @@
 
 Built for **WeMakeDevs Winter Hacks** (AWS), December 2026.
 
-[Submission write-up](docs/submission.md) ? [Demo walkthrough](docs/demo-script.md) ? [Sample prescription](samples/prescription.png)
+[Submission write-up](docs/WRITEUP.md) ? [Demo walkthrough](docs/demo-script.md) ? [Sample prescription](samples/prescription.png)
 
 Kamala lives alone. Her daughter Asha lives in another city. On a cold morning, a reminder can tell Kamala that her tablets are due. How does Asha know if her mother felt dizzy and skipped them?
 
@@ -74,6 +74,13 @@ Needs an AWS account, the AWS CLI with credentials, and the [SAM CLI](https://do
    sam deploy --guided
    ```
 3. Set a strong random `ApiToken` when prompted. Keep secrets out of tracked config files. Leave `FamilyEmail` empty for a dashboard-only demo or confirm the SNS subscription if you supply an address. Open the `AppUrl` output (`/family` and `/phone`).
+
+**No installs: AWS CloudShell.** CloudShell (the terminal icon in the AWS console, region us-east-1) already has
+the SAM CLI. Download this repo as a ZIP from GitHub, upload it with CloudShell's Actions > Upload file, then:
+```bash
+unzip saathi-checkin-main.zip && cd saathi-checkin-main
+sam build && sam deploy --guided
+```
 
 Or deploy from GitHub: add repository secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`
 (optional `FAMILY_EMAIL`, `API_TOKEN`), then run the **deploy** workflow from the Actions tab. It deploys the stack,
